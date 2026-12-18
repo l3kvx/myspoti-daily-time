@@ -21,12 +21,12 @@ function formatTime(ms) {
   var seconds = totalSeconds % 60;
 
   if (hours > 0) {
-    return hours + ' h ' + minutes + ' min';
+    return hours + 'h ' + minutes + 'm';
   }
   if (minutes > 0) {
-    return minutes + ' min ' + seconds + ' s';
+    return minutes + 'm ' + seconds + 's';
   }
-  return seconds + ' s';
+  return seconds + 's';
 }
 
 function saveMs(deltaMs) {
@@ -36,13 +36,15 @@ function saveMs(deltaMs) {
   var today = getTodayKey();
   stats[today] = (stats[today] || 0) + deltaMs;
 
-  // Keeps only the last 7 days to save space
   var keys = Object.keys(stats).sort();
   if (keys.length > 7) {
     delete stats[keys[0]];
   }
 
+  var totalMs = (myspoti.storage.get('all_time_ms') || 0) + deltaMs;
+
   myspoti.storage.set('daily_stats', stats);
+  myspoti.storage.set('all_time_ms', totalMs);
   myspoti.ui.refresh('home');
 }
 
@@ -75,22 +77,28 @@ myspoti.provide('home', function () {
   var stats = myspoti.storage.get('daily_stats') || {};
   var todayMs = stats[getTodayKey()] || 0;
   var yesterdayMs = stats[getYesterdayKey()] || 0;
+  var totalMs = myspoti.storage.get('all_time_ms') || todayMs;
 
   return [
     {
       type: 'section',
-      title: 'Listening Time',
-      subtitle: 'Daily playback summary',
+      title: 'Your Listening Activity',
+      subtitle: '● LIVE SESSION TRACKER',
       blocks: [
         {
           type: 'text',
-          style: 'title',
-          text: 'Today: ' + formatTime(todayMs)
+          style: 'headline',
+          text: '🎧  ' + formatTime(todayMs) + '  ·  TODAY'
+        },
+        {
+          type: 'text',
+          style: 'body',
+          text: '⏮  Yesterday:  ' + formatTime(yesterdayMs)
         },
         {
           type: 'text',
           style: 'caption',
-          text: 'Yesterday: ' + formatTime(yesterdayMs)
+          text: '♾️  All-time total:  ' + formatTime(totalMs)
         }
       ]
     }
